@@ -40,8 +40,27 @@ export class ColorParser {
     return null;
   }
 
+  // CSS Color 4: percentage channels in rgb() map 0%–100% onto 0–255. Unitless channels stay 0–255.
+  private static parseRgbChannels(rgbString: string): RGB | null {
+    if (rgbString.length >= MAX_COLOR_INPUT_STRING_LENGTH) return null;
+    const channelRegex = /(-?\d+(?:\.\d+)?)(%?)/g;
+    const channels: number[] = [];
+    let match = channelRegex.exec(rgbString);
+    while (match && channels.length < 3) {
+      const raw = Number.parseFloat(match[1]);
+      if (Number.isNaN(raw)) return null;
+      if (match[2] === '%') {
+        channels.push(Math.round((raw * 255) / 100));
+      } else {
+        channels.push(Number.parseInt(match[1], 10));
+      }
+      match = channelRegex.exec(rgbString);
+    }
+    return channels.length === 3 ? (channels as RGB) : null;
+  }
+
   public static validateAndParseRgb(rgbString: string): ParseResult<RGB> {
-    const rgb = <RGB>ColorParser.parseFirstThreeIntegersFromString(rgbString);
+    const rgb = ColorParser.parseRgbChannels(rgbString);
     if (rgb && rgb[0] >= 0 && rgb[0] <= 255 && rgb[1] >= 0 && rgb[1] <= 255 && rgb[2] >= 0 && rgb[2] <= 255) {
       return { color: rgb };
     }
